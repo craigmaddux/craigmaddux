@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="We Were Here Before is a single-player story game by Inkdrift. Build a settlement on the frontier, choose what it becomes, and read what remains when it is gone.">
+<title>We Were Here Before — The Luminant Universe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #08080f;
+    --deep: #0d0d18;
+    --surface: #111120;
+    --border: rgba(180,170,255,0.08);
+    --border-strong: rgba(180,170,255,0.15);
+    --glow-blue: #7FA8FF;
+    --glow-teal: #3ED1C8;
+    --glow-amber: #FFC76A;
+    --glow-rose: #FF8080;
+    --text-primary: #e8e6f0;
+    --text-secondary: #b8b0d4;
+    --text-dim: #8a84a8;
+    --redact: #0a0a14;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--text-primary);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 22px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    cursor: default;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HORIZON BAR */
+  .horizon-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--glow-blue), var(--glow-teal), transparent);
+    z-index: 999;
+    animation: horizon-drain 120s linear forwards;
+  }
+  @keyframes horizon-drain {
+    from { width: 100%; opacity: 0.8; }
+    to { width: 0%; opacity: 0.3; }
+  }
+
+  /* NAV — reframed as document header bar */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 18px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(8,8,15,0.97);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-classify {
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    color: var(--glow-rose);
+    text-transform: uppercase;
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-classify::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--glow-rose);
+    opacity: 0.6;
+    animation: classify-pulse 2s ease-in-out infinite;
+  }
+  @keyframes classify-pulse {
+    0%,100% { opacity: 0.4; }
+    50% { opacity: 0.9; }
+  }
+  .nav-center {
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .nav-center span { color: var(--glow-blue); opacity: 0.8; }
+  .nav-ref {
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  /* DOCUMENT WRAPPER */
+  .document {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 100px 48px 80px;
+  }
+
+  /* STAMP */
+  .nav-classify { font-size: 14px; }
+  .nav-center { font-size: 14px; }
+  .nav-ref { font-size: 13px; }
+  .stamp { font-size: 13px; }
+  .stamp-redacted { font-size: 11px; }
+  .section-id { font-size: 14px; }
+  .timer-label { font-size: 13px; }
+  .instability-row { font-size: 14px; }
+  .record-label { font-size: 14px; }
+  .field-label { font-size: 14px; }
+  .field-value { font-size: 19px; }
+  .field-value.mono { font-size: 15px; }
+  .legacy-text { font-size: 15px; }
+  .obit-header { font-size: 13px; }
+  .obit-sub { font-size: 14px; }
+  .obit-title { font-size: 29px; }
+  .doc-body {
+    font-size: 22px;
+    color: var(--text-secondary);
+    line-height: 1.85;
+    font-weight: 400;
+    font-style: normal;
+    margin-bottom: 20px;
+  }
+  .finding-item p { font-size: 22px; color: var(--text-secondary); line-height: 1.8; font-weight: 400; font-style: normal; }
+  .finding-item h3 { font-size: 24px; font-weight: 400; margin-bottom: 12px; letter-spacing: -0.01em; }
+  .record-text { font-size: 20px; font-style: normal; color: var(--text-secondary); line-height: 1.85; font-weight: 400; }
+  .record-text p { margin-bottom: 6px; }
+  .file-card p { font-size: 19px; font-style: normal; color: var(--text-secondary); line-height: 1.8; font-weight: 400; }
+  .charter-text { font-size: 22px; font-style: italic; color: var(--text-secondary); line-height: 1.9; font-weight: 300; }
+  .charter-text p { margin-bottom: 14px; }
+  .charter-text p:last-child { margin-bottom: 0; }
+  .doc-abstract { font-size: 22px; font-style: italic; color: var(--text-secondary); line-height: 1.7; font-weight: 300; max-width: 640px; border-left: 1px solid rgba(127,168,255,0.25); padding-left: 24px; margin-bottom: 40px; }
+  .obit-body { font-size: 20px; font-style: normal; color: var(--text-secondary); line-height: 1.9; font-weight: 400; }
+  .obit-body p { margin-bottom: 14px; }
+  .field-value { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--text-secondary); line-height: 1.6; }
+  .field-value.mono { font-family: 'Courier Prime', monospace; font-size: 16px; letter-spacing: 0.05em; color: var(--text-secondary); }
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border: 1px solid;
+    border-radius: 2px;
+    opacity: 0.85;
+  }
+  .stamp-classified { color: var(--glow-rose); border-color: rgba(255,128,128,0.4); background: rgba(255,128,128,0.04); }
+  .stamp-approved { color: var(--glow-teal); border-color: rgba(62,209,200,0.4); background: rgba(62,209,200,0.04); }
+  .stamp-pending { color: var(--glow-amber); border-color: rgba(255,199,106,0.4); background: rgba(255,199,106,0.04); }
+  .stamp-filed { color: var(--text-dim); border-color: rgba(100,90,120,0.3); background: transparent; }
+  .stamp-redacted { color: var(--glow-rose); border-color: rgba(255,128,128,0.3); background: rgba(255,128,128,0.03); font-size: 8px; letter-spacing: 0.3em; }
+
+  /* REDACTION */
+  .redact {
+    display: inline-block;
+    background: var(--glow-rose);
+    opacity: 0.15;
+    color: transparent;
+    border-radius: 1px;
+    padding: 0 4px;
+    user-select: none;
+    vertical-align: middle;
+    min-width: 80px;
+    height: 1.1em;
+  }
+  .redact-lg { min-width: 160px; }
+  .redact-sm { min-width: 40px; }
+
+  /* DOCUMENT COVER */
+  .doc-cover {
+    border: 1px solid var(--border-strong);
+    padding: 56px;
+    margin-bottom: 2px;
+    position: relative;
+    background: var(--surface);
+    opacity: 0;
+    animation: fade-up 0.8s ease 0.2s forwards;
+  }
+  .doc-cover::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(127,168,255,0.4), transparent);
+  }
+  .cover-stamps {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .cover-empire {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .cover-empire-left { line-height: 2; }
+  .cover-empire-right { text-align: right; line-height: 2; }
+  .doc-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(48px, 6vw, 86px);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin-bottom: 28px;
+  }
+  .doc-title em {
+    font-style: italic;
+    color: var(--glow-blue);
+    text-shadow: 0 0 40px rgba(127,168,255,0.3);
+  }
+  .doc-subtitle {
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 36px;
+    line-height: 2;
+  }
+  .doc-abstract {
+    font-size: 20px;
+    font-style: italic;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    font-weight: 300;
+    max-width: 640px;
+    border-left: 1px solid rgba(127,168,255,0.2);
+    padding-left: 24px;
+    margin-bottom: 40px;
+  }
+  .cover-actions {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn-primary {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--glow-blue);
+    border: none;
+    padding: 13px 30px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s;
+    box-shadow: 0 0 30px rgba(127,168,255,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 50px rgba(127,168,255,0.5); transform: translateY(-1px); }
+  .btn-secondary {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid rgba(180,170,255,0.2);
+    padding: 13px 30px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover { border-color: rgba(127,168,255,0.4); color: var(--glow-blue); }
+  .cover-seal {
+    position: absolute;
+    bottom: 40px; right: 48px;
+    opacity: 0.12;
+  }
+
+  /* SECTION DIVIDER */
+  .doc-section {
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 48px 56px;
+    position: relative;
+    background: var(--surface);
+    opacity: 0;
+    animation: fade-up 0.8s ease forwards;
+  }
+  .doc-section + .doc-section { border-top: none; }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .section-id {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .section-id span { color: var(--glow-blue); opacity: 0.7; }
+  .section-stamps { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(28px, 3.5vw, 44px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    letter-spacing: -0.01em;
+  }
+  .section-title em { font-style: italic; color: var(--glow-teal); }
+  .section-title em.amber { color: var(--glow-amber); }
+  .section-title em.blue { color: var(--glow-blue); }
+
+
+
+  /* FIELD ROWS */
+  .field-row {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    align-items: baseline;
+  }
+  .field-row:last-child { border-bottom: 1px solid var(--border); }
+  .field-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding-right: 24px;
+    padding-top: 2px;
+  }
+  .field-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .field-value.mono {
+    font-family: 'Courier Prime', monospace;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+
+  /* CARDS */
+  .card-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 28px;
+  }
+  .record-card {
+    background: var(--deep);
+    padding: 28px 24px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+  }
+  .record-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .record-card:nth-child(1)::before { background: linear-gradient(90deg, transparent, var(--glow-blue), transparent); }
+  .record-card:nth-child(2)::before { background: linear-gradient(90deg, transparent, var(--glow-teal), transparent); }
+  .record-card:nth-child(3)::before { background: linear-gradient(90deg, transparent, var(--glow-rose), transparent); }
+  .record-card:hover::before { opacity: 1; }
+  .record-card:hover { border-color: rgba(180,170,255,0.15); }
+  .record-icon { width: 40px; height: 40px; margin-bottom: 20px; opacity: 0.65; transition: opacity 0.4s; }
+  .record-card:hover .record-icon { opacity: 0.95; }
+  .record-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .record-text {
+    font-size: 16px;
+    font-style: normal;
+    color: var(--text-secondary);
+    line-height: 1.85;
+    font-weight: 400;
+  }
+  .record-text p { margin-bottom: 6px; }
+
+  /* CHARTER QUOTE */
+  .charter-block {
+    margin-top: 28px;
+    border-left: 1px solid rgba(127,168,255,0.25);
+    padding: 28px 32px;
+    background: var(--deep);
+    position: relative;
+  }
+  .charter-block::before {
+    content: '◈';
+    position: absolute;
+    top: 28px; left: -8px;
+    color: var(--glow-blue);
+    font-size: 12px;
+    background: var(--surface);
+    padding: 2px 0;
+    opacity: 0.6;
+  }
+  .charter-text {
+    font-size: 19px;
+    font-style: italic;
+    color: var(--text-secondary);
+    line-height: 1.9;
+    font-weight: 300;
+  }
+  .charter-text p { margin-bottom: 14px; }
+  .charter-text p:last-child { margin-bottom: 0; }
+  .charter-source {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 20px;
+  }
+
+  /* FINDINGS GRID */
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    margin-top: 28px;
+  }
+  .finding-item {
+    padding: 28px 32px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .finding-num {
+    font-family: 'Courier Prime', monospace;
+    font-size: 36px;
+    color: var(--border);
+    position: absolute;
+    top: 16px; right: 20px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .finding-item h3 { font-size: 19px; font-weight: 400; margin-bottom: 12px; letter-spacing: -0.01em; }
+  .finding-item p { font-size: 17px; color: var(--text-secondary); line-height: 1.8; font-weight: 400; font-style: normal; }
+
+  /* OBITUARY */
+  .obituary-block {
+    margin-top: 28px;
+    background: var(--deep);
+    border: 1px solid rgba(180,170,255,0.12);
+    padding: 40px;
+    position: relative;
+  }
+  .obituary-block::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 8%; right: 8%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(127,168,255,0.3), transparent);
+  }
+  .obit-header {
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .obit-title { font-size: 24px; font-weight: 300; text-align: center; margin-bottom: 6px; }
+  .obit-sub {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: center;
+    letter-spacing: 0.15em;
+    margin-bottom: 28px;
+  }
+  .obit-body { font-size: 17px; font-style: normal; color: var(--text-secondary); line-height: 1.9; font-weight: 400; }
+  .obit-body p { margin-bottom: 14px; }
+  .obit-legacy { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .legacy-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .legacy-glyph { font-family: 'Courier Prime', monospace; font-size: 10px; color: var(--glow-blue); opacity: 0.6; flex-shrink: 0; margin-top: 2px; }
+  .legacy-text { font-family: 'Courier Prime', monospace; font-size: 11px; color: var(--text-dim); line-height: 1.7; letter-spacing: 0.02em; }
+  .obit-footer {
+    margin-top: 24px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px; color: var(--text-dim);
+    text-align: center; letter-spacing: 0.15em; text-transform: uppercase;
+  }
+
+  /* UNIVERSE / RELATED FILES */
+  .files-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 28px;
+  }
+  .file-card { padding: 28px 24px; background: var(--deep); border: 1px solid var(--border); position: relative; }
+  .file-card.active { border-color: rgba(127,168,255,0.2); box-shadow: inset 0 0 30px rgba(127,168,255,0.03); }
+  .file-card.sealed { opacity: 0.45; }
+  .file-num { font-family: 'Courier Prime', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--text-dim); margin-bottom: 12px; }
+  .file-card h3 { font-size: 20px; font-weight: 300; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .file-scale {
+    font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.15em;
+    color: var(--glow-teal); text-transform: uppercase; margin-bottom: 16px; opacity: 0.7;
+  }
+  .file-card.sealed .file-scale { color: var(--text-dim); }
+  .file-card p { font-size: 15px; font-style: normal; color: var(--text-secondary); line-height: 1.8; font-weight: 400; }
+  .file-badge {
+    position: absolute; top: 20px; right: 20px;
+    font-family: 'Courier Prime', monospace; font-size: 8px;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 3px 8px; border: 1px solid;
+  }
+  .badge-active { color: var(--glow-blue); border-color: rgba(127,168,255,0.3); background: rgba(127,168,255,0.05); }
+  .badge-sealed { color: var(--text-dim); border-color: rgba(100,90,120,0.2); }
+
+  /* FLOATING CARDS (hero area) */
+  .hero-cards {
+    position: absolute;
+    right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 320px; height: 380px;
+    opacity: 0;
+    animation: cards-appear 2s ease 0.8s forwards;
+    pointer-events: none;
+  }
+  @keyframes cards-appear { to { opacity: 1; } }
+  .float-card {
+    position: absolute;
+    border: 1px solid;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    backdrop-filter: blur(4px);
+  }
+  .float-card:nth-child(1) {
+    width: 130px; height: 168px; top: 10px; left: 10px;
+    border-color: rgba(127,168,255,0.2);
+    background: rgba(127,168,255,0.03);
+    box-shadow: 0 0 30px rgba(127,168,255,0.06);
+    animation: float-1 8s ease-in-out infinite;
+  }
+  .float-card:nth-child(2) {
+    width: 130px; height: 168px; top: 50px; left: 100px;
+    border-color: rgba(62,209,200,0.2);
+    background: rgba(62,209,200,0.03);
+    box-shadow: 0 0 30px rgba(62,209,200,0.06);
+    animation: float-2 10s ease-in-out infinite;
+  }
+  .float-card:nth-child(3) {
+    width: 130px; height: 168px; top: 110px; left: 190px;
+    border-color: rgba(255,199,106,0.15);
+    background: rgba(255,199,106,0.02);
+    box-shadow: 0 0 30px rgba(255,199,106,0.05);
+    animation: float-3 12s ease-in-out infinite;
+  }
+  @keyframes float-1 { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(-1deg); } }
+  @keyframes float-2 { 0%,100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+  @keyframes float-3 { 0%,100% { transform: translateY(0) rotate(3deg); } 50% { transform: translateY(-15px) rotate(2deg); } }
+  .float-card-icon { width: 38px; height: 38px; opacity: 0.7; }
+  .float-card-label { font-family: 'Courier Prime', monospace; font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.5; }
+
+  /* DOC FOOTER */
+  .doc-footer {
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 28px 56px;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .footer-ref { font-family: 'Courier Prime', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--text-dim); text-transform: uppercase; }
+  .footer-links { display: flex; gap: 24px; list-style: none; }
+  .footer-links a { font-family: 'Courier Prime', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); text-decoration: none; transition: color 0.3s; }
+  .footer-links a:hover { color: var(--glow-blue); }
+  .footer-mark { font-family: 'Courier Prime', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--text-dim); font-style: italic; }
+
+  /* LIGHTBOX */
+  .screenshot-img-wrap {
+    cursor: zoom-in;
+  }
+  .lightbox-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,8,15,0.96);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+    backdrop-filter: blur(4px);
+  }
+  .lightbox-overlay.active { display: flex; }
+  .lightbox-img-wrap {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 0 80px rgba(127,168,255,0.1);
+  }
+  .lightbox-img-wrap img {
+    display: block;
+    max-width: 90vw;
+    max-height: 85vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .lightbox-caption {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--deep);
+    line-height: 1.6;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: -32px;
+    right: 0;
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .lightbox-close:hover { color: var(--glow-blue); }
+
+  /* SCREENSHOT SECTION */
+  .screenshot-entry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+    padding: 36px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .screenshot-entry:last-child { border-bottom: none; padding-bottom: 0; }
+  .screenshot-entry.reverse { direction: rtl; }
+  .screenshot-entry.reverse > * { direction: ltr; }
+  .screenshot-img-wrap {
+    position: relative;
+    border: 1px solid var(--border-strong);
+    overflow: hidden;
+    background: var(--deep);
+  }
+  .screenshot-img-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    opacity: 0.92;
+    transition: opacity 0.4s;
+  }
+  .screenshot-img-wrap:hover img { opacity: 1; }
+  .screenshot-caption {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    line-height: 1.6;
+  }
+  .screenshot-text-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding-top: 4px;
+  }
+  .screenshot-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .screenshot-label::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 1px;
+    background: var(--glow-blue);
+    opacity: 0.5;
+  }
+  .screenshot-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(20px, 2.5vw, 28px);
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .screenshot-heading em { font-style: italic; color: var(--glow-teal); }
+  .screenshot-heading em.amber { color: var(--glow-amber); }
+  .screenshot-heading em.blue { color: var(--glow-blue); }
+  .screenshot-body {
+    font-size: 17px;
+    color: var(--text-secondary);
+    line-height: 1.85;
+    font-weight: 400;
+    font-style: normal;
+  }
+  .screenshot-body p { margin-bottom: 10px; }
+  .screenshot-body p:last-child { margin-bottom: 0; }
+
+  @media (max-width: 1100px) {
+    .screenshot-entry { grid-template-columns: 1fr; }
+    .screenshot-entry.reverse { direction: ltr; }
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 860px) {
+    nav { padding: 16px 20px; }
+    .nav-ref { display: none; }
+    .document { padding: 80px 20px 60px; }
+    .doc-cover, .doc-section { padding: 32px 24px; }
+    .hero-cards { display: none; }
+    .horizon-block, .card-row, .findings-grid, .files-grid { grid-template-columns: 1fr; }
+    .field-row { grid-template-columns: 140px 1fr; }
+    .doc-footer { padding: 24px; flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="horizon-bar"></div>
+
+<nav>
+  <div class="nav-classify">Restricted Distribution</div>
+  <div class="nav-center">Imperial Bureau of Frontier Settlement <span>/ Assessment Division</span></div>
+  <div class="nav-ref">Ref: IBS-7441-F · <span style="color:var(--glow-rose);opacity:0.7;">Classified</span></div>
+</nav>
+
+<div class="document">
+
+  <!-- COVER -->
+  <div class="doc-cover" style="position:relative; overflow:hidden;">
+    <div class="hero-cards" aria-hidden="true">
+      <div class="float-card">
+        <svg class="float-card-icon" viewBox="0 0 44 44" fill="none">
+          <polygon points="22,4 40,38 4,38" stroke="#7FA8FF" stroke-width="1.5" fill="none"/>
+          <polygon points="22,12 34,34 10,34" stroke="#7FA8FF" stroke-width="0.5" fill="rgba(127,168,255,0.05)"/>
+        </svg>
+        <div class="float-card-label" style="color:#7FA8FF; opacity:0.7;">Memory</div>
+      </div>
+      <div class="float-card">
+        <svg class="float-card-icon" viewBox="0 0 44 44" fill="none">
+          <polygon points="22,4 40,38 4,38" stroke="#3ED1C8" stroke-width="1.5" fill="none" stroke-dasharray="6 3"/>
+          <circle cx="22" cy="22" r="3" fill="#3ED1C8" opacity="0.4"/>
+        </svg>
+        <div class="float-card-label" style="color:#3ED1C8; opacity:0.7;">Fragment</div>
+      </div>
+      <div class="float-card">
+        <svg class="float-card-icon" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="18" stroke="#FFC76A" stroke-width="1.5" fill="none"/>
+          <circle cx="22" cy="22" r="12" stroke="#FFC76A" stroke-width="1" fill="none" opacity="0.6"/>
+          <circle cx="22" cy="22" r="5" stroke="#FFC76A" stroke-width="1" fill="none" opacity="0.4"/>
+          <circle cx="22" cy="22" r="1.5" fill="#FFC76A" opacity="0.6"/>
+        </svg>
+        <div class="float-card-label" style="color:#FFC76A; opacity:0.7;">Bureaucracy</div>
+      </div>
+    </div>
+
+    <div class="cover-stamps">
+      <span class="stamp stamp-classified">Classified</span>
+      <span class="stamp stamp-filed">IBS-7441-F</span>
+      <span class="stamp stamp-pending">Awaiting Countersignature</span>
+    </div>
+
+    <div class="cover-empire">
+      <div class="cover-empire-left">
+        The Luminant Empire · Bureau of Frontier Settlement<br>
+        Assessment &amp; Proposal Division · Frontier District Seven<br>
+        Filed in triplicate · Third copy beyond Horizon
+      </div>
+      <div class="cover-empire-right">
+        Previous attempts: <span class="redact redact-sm"></span><br>
+        Governors appointed: <span class="redact redact-sm"></span><br>
+        Date of first filing: <span class="redact"></span>
+      </div>
+    </div>
+
+    <div class="doc-title">We Were<br><em>Here Before</em></div>
+
+    <div class="doc-subtitle">
+      Assessment of Settlement Attempts · Frontier District Seven<br>
+      Proposal for Continued Colonisation · For Imperial Review
+    </div>
+
+    <div class="doc-abstract">
+      The frontier resists permanence. Settlements at the boundary do not fail in ways the Bureau can easily classify. They fail in ways that require new categories. This document constitutes both a record of what has been observed and a proposal for what must be attempted again.
+    </div>
+
+    <div class="cover-actions">
+      <a href="#proposal" class="btn-primary">File Charter Request</a>
+      <a href="#findings" class="btn-secondary">Review Findings</a>
+    </div>
+
+    <svg class="cover-seal" width="120" height="120" viewBox="0 0 120 120" fill="none" style="opacity:0.18">
+      <circle cx="60" cy="60" r="56" stroke="#7FA8FF" stroke-width="1"/>
+      <circle cx="60" cy="60" r="46" stroke="#7FA8FF" stroke-width="0.5"/>
+      <circle cx="60" cy="60" r="32" stroke="#7FA8FF" stroke-width="0.5"/>
+      <circle cx="60" cy="60" r="16" stroke="#7FA8FF" stroke-width="1"/>
+      <circle cx="60" cy="60" r="4" fill="#7FA8FF"/>
+      <polygon points="60,10 68,50 60,44 52,50" fill="#7FA8FF" opacity="0.3"/>
+    </svg>
+  </div>
+
+  <!-- SECTION 1: SITUATION ASSESSMENT -->
+  <div class="doc-section" id="findings" style="animation-delay: 0.1s">
+    <div class="section-header">
+      <div class="section-id">Section <span>1.0</span> — Situation Assessment</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-classified">Restricted</span>
+      </div>
+    </div>
+
+    <div class="section-title">Settlements here don't fail.<br>They <em>un-exist.</em></div>
+
+    <p class="doc-body">There are no monsters. No invading armies. The frontier resists permanence in ways the Bureau has not yet been able to classify — not because the observations are insufficient, but because the categories themselves may be inadequate. Structures stand. People work. And still, slowly, everything comes undone.</p>
+
+    <p class="doc-body">The measure we designate <em>Horizon</em> tracks how much accumulated reality a settlement has managed to establish. When it reaches zero, the settlement does not fall. It becomes insufficient to have existed. The distinction is not semantic. It has practical consequences the Bureau is still working to classify.</p>
+
+    <div class="charter-block" style="margin-top:28px;">
+      <div class="charter-text">
+        <p>The Horizon does not count down. It accumulates — reality layered on reality, memory compressed into substrate. Feed it what you build. Feed it what you remember. The settlement grows heavier. More real. More present.</p>
+        <p>When the weight becomes insufficient, the settlement does not fall. It becomes insufficient to have existed. The Bureau has found no better way to describe this. The Bureau is working on it.</p>
+      </div>
+      <div class="charter-source">— Preliminary Assessment · Bureau of Metaphysical & Philosophical Research · Ref: BM&PR-0044</div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: FIELD RECORDS -->
+  <div class="doc-section" style="animation-delay: 0.15s">
+    <div class="section-header">
+      <div class="section-id">Section <span>2.0</span> — Field Records · Selected Extracts</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-filed">Verified</span>
+      </div>
+    </div>
+
+    <div class="section-title">From the last<br><em>governor's archive.</em></div>
+
+    <p class="doc-body">The following records were recovered from the most recent settlement attempt. They are reproduced here in full. The Bureau notes that certain records predate the settlement's founding by <span class="redact redact-sm"></span> years. This discrepancy has been flagged. It has not been resolved.</p>
+
+    <div class="card-row">
+      <div class="record-card">
+        <svg class="record-icon" viewBox="0 0 44 44" fill="none">
+          <polygon points="22,4 40,38 4,38" stroke="#7FA8FF" stroke-width="1.5" fill="none" stroke-dasharray="7 4"/>
+          <circle cx="22" cy="22" r="2.5" fill="#7FA8FF" opacity="0.5"/>
+        </svg>
+        <div class="record-label">Fragment</div>
+        <div class="record-text">
+          <p>A story told once at the fire.</p>
+          <p>A name someone almost forgot.</p>
+          <p>Not history yet.</p>
+          <p>Just… something that happened.</p>
+          <p>We are collecting the pieces.</p>
+        </div>
+      </div>
+      <div class="record-card">
+        <svg class="record-icon" viewBox="0 0 44 44" fill="none">
+          <polygon points="22,4 40,38 4,38" stroke="#3ED1C8" stroke-width="1.5" fill="rgba(62,209,200,0.05)"/>
+          <polygon points="22,12 34,34 10,34" stroke="#3ED1C8" stroke-width="0.8" fill="none" opacity="0.5"/>
+        </svg>
+        <div class="record-label">Memory</div>
+        <div class="record-text">
+          <p>Two stories find each other.</p>
+          <p>A name remembered by more than one mouth.</p>
+          <p>That is enough.</p>
+          <p>That is all it takes.</p>
+          <p>The past is no longer just ours to lose.</p>
+        </div>
+      </div>
+      <div class="record-card">
+        <svg class="record-icon" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="18" stroke="#FF8080" stroke-width="1.5" fill="none"/>
+          <path d="M22 4 A18 18 0 0 1 40 22" stroke="#FF8080" stroke-width="1.5" fill="none" opacity="0.3"/>
+          <circle cx="22" cy="22" r="7" stroke="#FF8080" stroke-width="1" fill="none" opacity="0.4"/>
+          <line x1="13" y1="13" x2="17" y2="17" stroke="#FF8080" stroke-width="1" opacity="0.6"/>
+        </svg>
+        <div class="record-label">Strain</div>
+        <div class="record-text">
+          <p>We are building quickly.</p>
+          <p>Too quickly.</p>
+          <p>People sleep less. Tempers rise faster.</p>
+          <p>The city stands.</p>
+          <p>Its foundations feel tighter than before.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: THE CHARTER -->
+  <div class="doc-section" style="animation-delay: 0.2s">
+    <div class="section-header">
+      <div class="section-id">Section <span>3.0</span> — The Charter · Governor's Opening Record</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-redacted">Partial Redaction</span>
+      </div>
+    </div>
+
+    <div class="section-title">Others were sent here<br><em>before.</em> The records<br>do not say <em class="blue">what became of them.</em></div>
+
+    <p class="doc-body">The following is reproduced from the Charter issued to the most recent appointed Governor. The Bureau has reviewed it. The Bureau has no additional comment to offer on its contents. The silence noted by the Governor is a matter of record.</p>
+
+    <div class="charter-block">
+      <div class="charter-text">
+        <p>The seal of the Empire is still warm from the press.</p>
+        <p>We are not the first to be sent beyond the boundary. Others carried this same promise of land, of permanence, of legacy.</p>
+        <p>The silence they left behind is not mentioned in the decree.</p>
+        <p>I choose to read that as omission, not warning.</p>
+      </div>
+      <div class="charter-source">— The Charter · Governor's Opening Record · Settlement Attempt <span class="redact redact-sm"></span></div>
+    </div>
+  </div>
+
+  <!-- SECTION 3.5: EVIDENCE FROM THE FIELD -->
+  <div class="doc-section" id="evidence" style="animation-delay: 0.22s">
+    <div class="section-header">
+      <div class="section-id">Section <span>3.5</span> — Evidence from the Field · Visual Record</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-filed">Verified</span>
+        <span class="stamp stamp-pending">Partial</span>
+      </div>
+    </div>
+
+    <div class="section-title">The Bureau has seen<br><em>what a settlement looks like.</em><br>From the outside.</div>
+
+    <p class="doc-body">The following visual records were recovered from monitoring conducted during the most recent settlement attempt. They are reproduced here in the order they were filed. The Bureau notes that some of these images raise questions the Bureau does not currently have forms for.</p>
+
+    <!-- SCREENSHOT 1: THE BOARD -->
+    <div class="screenshot-entry" style="margin-top: 36px;">
+      <div class="screenshot-img-wrap">
+        <img src="board1.png" alt="The settlement board mid-run, cards spread across the dark frontier field with the Horizon glowing red at left" />
+        <div class="screenshot-caption">The board mid-run. Combine cards to build, craft, and trigger story moments. The Horizon card at left tracks the settlement's accumulated reality.</div>
+      </div>
+      <div class="screenshot-text-wrap">
+        <div class="screenshot-label">The Board · Active Settlement</div>
+        <div class="screenshot-heading">You build by combining.<br>The frontier <em>decides</em> what results.</div>
+        <div class="screenshot-body">
+          <p>Each run begins with a charter and a choice of outpost. Cards spread across the board as the settlement grows — resources, buildings, story triggers, and things the frontier sends that were not requested. Combine cards to craft, construct, and generate new possibilities.</p>
+          <p>The board is never tidy. That is expected. The Bureau has noted that governors who keep tidy boards tend not to last as long as governors who learn to work in the margins.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREENSHOT 2: STORY ARC -->
+    <div class="screenshot-entry reverse">
+      <div class="screenshot-img-wrap">
+        <img src="story1.png" alt="The Patient Ones story arc panel, showing the governor's account of memory being slowly exchanged" />
+        <div class="screenshot-caption">A Story Arc panel mid-resolution. Each arc fires across two cycles — a choice in the first gates which branches open in the second.</div>
+      </div>
+      <div class="screenshot-text-wrap">
+        <div class="screenshot-label">Story Arc · The Patient Ones</div>
+        <div class="screenshot-heading">Every run contains<br><em class="amber">four arcs.</em> No two<br>resolve the same way.</div>
+        <div class="screenshot-body">
+          <p>Story Arcs are the core of each run. A story verb card activates, presenting a situation unfolding at the frontier's edge. The governor makes choices. Those choices gate what the second cycle can become.</p>
+          <p>Each arc leaves something behind — a legacy district, a named token, a change in the obituary. What the next governor inherits is what this one decided.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREENSHOT 3: LEGACY CARD -->
+    <div class="screenshot-entry">
+      <div class="screenshot-img-wrap">
+        <img src="Card1.png" alt="The Settled Counting House legacy district card, showing the haunting arc text about words gone missing" />
+        <div class="screenshot-caption">A legacy district card — the permanent record of an arc's resolution. These persist across runs, visible to the next governor.</div>
+      </div>
+      <div class="screenshot-text-wrap">
+        <div class="screenshot-label">Legacy District · The Settled Counting House</div>
+        <div class="screenshot-heading">What you build<br>remains. <em>Differently</em><br>than you intended.</div>
+        <div class="screenshot-body">
+          <p>Every arc conclusion produces a legacy district — a card that carries the specific text of what happened in that run. The Counting House knows which word was gone before it found the gap. The governor passed it some mornings and reached for a word they no longer had.</p>
+          <p>Legacy districts accumulate across runs. The next governor arrives to find a frontier that remembers the last one. Not accurately. Not completely. But persistently.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREENSHOT 4: THE OBITUARY -->
+    <div class="screenshot-entry reverse">
+      <div class="screenshot-img-wrap">
+        <img src="disposition1.png" alt="The final settlement disposition screen showing The Open Gate incident filing" />
+        <div class="screenshot-caption">The end-of-run disposition filing. Assembled from every choice made, arc resolved, and thing left unexamined. No two are the same.</div>
+      </div>
+      <div class="screenshot-text-wrap">
+        <div class="screenshot-label">End of Run · The Disposition Filing</div>
+        <div class="screenshot-heading">The settlement ends.<br>The <em class="blue">paperwork</em><br>is just beginning.</div>
+        <div class="screenshot-body">
+          <p>Every run concludes with a disposition filing assembled by the BFSAP from the specific record of what occurred. Which arcs completed. Which branches were chosen. What the governor decided not to investigate. What the frontier decided on its own.</p>
+          <p>The filing is the point. Not survival. Not a score. A document that describes something that happened, in the voice of an institution that is very good at describing things it does not understand.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 4: OPERATIONAL FINDINGS -->
+  <div class="doc-section" id="systems" style="animation-delay: 0.25s">
+    <div class="section-header">
+      <div class="section-id">Section <span>4.0</span> — Operational Findings · For Governor's Briefing</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-approved">For Distribution</span>
+      </div>
+    </div>
+
+    <div class="section-title">What we know.<br><em class="amber">What we have learned.</em></div>
+
+    <p class="doc-body">The following findings are drawn from all recorded settlement attempts. Governors are briefed on these findings prior to departure. The Bureau notes that being briefed on them and being prepared for them are not the same thing.</p>
+
+    <div class="findings-grid">
+      <div class="finding-item">
+        <div class="finding-num">01</div>
+        <h3>What you see is what is possible.</h3>
+        <p>You can always see what can be combined. You cannot always see what will result. The frontier's randomness lives in outcomes — not in whether your choices can be made.</p>
+      </div>
+      <div class="finding-item">
+        <div class="finding-num">02</div>
+        <h3>Every action is a commitment.</h3>
+        <p>Resources are precious. Actions, once committed, cannot be recalled. The frontier does not forgive hesitation, and it does not forgive haste. It simply continues.</p>
+      </div>
+      <div class="finding-item">
+        <div class="finding-num">03</div>
+        <h3>Pressure is always visible.</h3>
+        <p>No hidden collapse. No sudden reversals. The frontier is honest about what it is doing. Governors who fail do not fail by surprise. They fail by running out of answers to a question they could always see coming.</p>
+      </div>
+      <div class="finding-item">
+        <div class="finding-num">04</div>
+        <h3>The frontier cannot be defeated.</h3>
+        <p>Only delayed. Only understood. Perhaps, in time, reshaped. Collapse is not failure — it is the record. What the next Governor inherits is what the last one learned. Each attempt leaves something behind.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: LAST RUN OBITUARY -->
+  <div class="doc-section" style="animation-delay: 0.3s">
+    <div class="section-header">
+      <div class="section-id">Section <span>5.0</span> — Final Settlement Record · Run Concluded</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-filed">Archived</span>
+        <span class="stamp stamp-classified">See Attached</span>
+      </div>
+    </div>
+
+    <div class="section-title">Every attempt ends<br>with a <em>document.</em></div>
+
+    <p class="doc-body">The Bureau assembles a final record from each settlement attempt — constructed from the specific constellation of choices made, districts built, arcs resolved, and things left unexamined. No two records are the same. Governors have been known to keep theirs. The Bureau files all of them. They make for difficult reading.</p>
+
+    <div class="obituary-block">
+      <div class="obit-header">Settlement Record · Run Concluded · Frontier District Seven</div>
+      <div class="obit-title">Outpost at the Edge of Memory</div>
+      <div class="obit-sub">Science Outpost · Incident Class: The Open Gate · Fourth Quarter</div>
+      <div class="obit-body">
+        <p>Settlement records document a facility of unusual design. A shelter built to receive frontier creatures. No locks. No permanent enclosures. The Physician's founding notes read: <em>Things come in when they need to. Things leave when they are ready. Neither of those is our decision.</em></p>
+        <p>The governor's personal log contains one entry regarding the menagerie. It reads: <em>We built something here by letting something go. The gate is never closed. I have no idea what is going to come through it next. Both of those things are exactly right.</em></p>
+        <p>Post-settlement survey reports note the menagerie present and functional. Gate open. One creature in residence. A second was observed at the boundary during the survey period. Did not approach. Present for three consecutive mornings. Gone on the fourth. Filed under: arrivals, pending. The right category for something that has not decided yet.</p>
+      </div>
+      <div class="obit-legacy">
+        <div class="legacy-item">
+          <span class="legacy-glyph">[◈]</span>
+          <span class="legacy-text">Legacy District: The Open Gate Menagerie — gate remains open</span>
+        </div>
+        <div class="legacy-item">
+          <span class="legacy-glyph">[◈]</span>
+          <span class="legacy-text">This filing has been referred to BM&PR on the question of what obligations exist toward a facility whose defining feature is that nothing is required to stay.</span>
+        </div>
+      </div>
+      <div class="obit-footer">We were here before.</div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: RELATED FILES -->
+  <div class="doc-section" id="universe" style="animation-delay: 0.35s">
+    <div class="section-header">
+      <div class="section-id">Section <span>6.0</span> — Related Files · The Luminant Archive</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-classified">Access Restricted</span>
+      </div>
+    </div>
+
+    <div class="section-title">This is not the<br>only <em>file.</em></div>
+
+    <p class="doc-body">The Bureau maintains records beyond this assessment. Two further investigations are active. Access requires separate authorisation. The Bureau notes that the auditor dispatched to verify the most recent settlement's status has filed an inconclusive report. The Bureau has requested a supplementary filing. The Bureau is still waiting.</p>
+
+    <div class="files-grid">
+      <div class="file-card active">
+        <div class="file-badge badge-active">Active</div>
+        <div class="file-num">File I</div>
+        <h3>We Were Here Before</h3>
+        <div class="file-scale">The Human Scale</div>
+        <p>The Governor builds. Manages. Holds on. The frontier dismantles things that cannot be seen. The records in the archive predate the settlement's founding. The Governor has not yet asked why.</p>
+      </div>
+      <div class="file-card sealed">
+        <div class="file-badge badge-sealed">Sealed</div>
+        <div class="file-num">File II</div>
+        <h3>The Last Auditor</h3>
+        <div class="file-scale">The Historical Scale</div>
+        <p>The settlement is gone. The investigator is still there. They do not know how long. Their investigation will not discover what happened. It will decide it. Retroactively.</p>
+      </div>
+      <div class="file-card sealed">
+        <div class="file-badge badge-sealed">Sealed</div>
+        <div class="file-num">File III</div>
+        <h3>In Triplicate</h3>
+        <div class="file-scale">The Systemic Scale</div>
+        <p>A bureaucrat in the capital. Processing paperwork. Approving settlements, filing reports. No awareness of what any of it actually does. The machinery runs. It has always run.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: PROPOSAL / CTA -->
+  <div class="doc-section" id="proposal" style="animation-delay: 0.4s">
+    <div class="section-header">
+      <div class="section-id">Section <span>7.0</span> — Proposal for Continued Colonisation</div>
+      <div class="section-stamps">
+        <span class="stamp stamp-pending">Awaiting Signature</span>
+      </div>
+    </div>
+
+    <div class="section-title">Something here<br>has your <em class="amber">name on it.</em></div>
+
+    <p class="doc-body">The Bureau proposes a further settlement attempt at Frontier District Seven. A Governor has been identified. The Charter is prepared. The seal is warm. This document constitutes the formal record of that proposal and requests countersignature from the relevant Imperial authority.</p>
+
+    <p class="doc-body">Previous attempts are a matter of record. The Bureau does not consider them failures. They are, in the strictest sense, preparation.</p>
+
+    <div class="field-row">
+      <div class="field-label">Designation</div>
+      <div class="field-value">We Were Here Before</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Made By</div>
+      <div class="field-value mono">Inkdrift</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Platform</div>
+      <div class="field-value mono">PC — Steam / itch.io</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Filing Fee</div>
+      <div class="field-value mono">$14.99</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Run Duration</div>
+      <div class="field-value mono">25–35 minutes per attempt</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Engine</div>
+      <div class="field-value mono">Godot 4.6</div>
+    </div>
+    <div class="field-row">
+      <div class="field-label">Status</div>
+      <div class="field-value"><span class="stamp stamp-pending" style="font-size:9px;">Out Now</span></div>
+    </div>
+
+    <div style="margin-top: 36px; display:flex; gap: 14px; flex-wrap: wrap;">
+      <a href="https://store.steampowered.com/app/4513390/We_Were_Here_Before/" class="btn-primary">Countersign Charter — Get It on Steam</a>
+      <a href="#findings" class="btn-secondary">Review Full Assessment</a>
+    </div>
+
+    <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border);">
+      <p style="font-family:'Courier Prime',monospace; font-size:13px; letter-spacing:0.12em; color:var(--text-dim); line-height:2;">
+        Note: This charter must be filed in triplicate. One copy for the Imperial Archive. One copy for the Bureau of Frontier Settlement. One copy to be transmitted beyond Horizon.<br>
+        <span style="opacity:0.5;">The third copy's disposition is not the Bureau's concern. The frontier will receive it as it receives everything.</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="doc-footer">
+    <div class="footer-ref">© The Luminant Universe · IBS-7441-F · Filed in Triplicate</div>
+    <ul class="footer-links">
+      <li><a href="mailto:craig@inkdrift.biz">Contact</a></li>
+      <li><a href="/privacy.html">Privacy</a></li>
+      <li><a href="https://store.steampowered.com/app/4513390/We_Were_Here_Before/">Steam</a></li>
+    </ul>
+    <div class="footer-mark">The copies are out there somewhere.</div>
+  </div>
+
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox-overlay" id="lightbox">
+  <div class="lightbox-img-wrap">
+    <div class="lightbox-close" id="lightbox-close">✕ close</div>
+    <img id="lightbox-img" src="" alt="" />
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+  </div>
+</div>
+
+<script>
+  // Lightbox
+  const overlay = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  const lbCaption = document.getElementById('lightbox-caption');
+  const lbClose = document.getElementById('lightbox-close');
+
+  document.querySelectorAll('.screenshot-img-wrap img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      const caption = img.closest('.screenshot-img-wrap').querySelector('.screenshot-caption');
+      lbCaption.textContent = caption ? caption.textContent : '';
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  function closeLightbox() {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeLightbox(); });
+  lbClose.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.doc-section, .record-card, .finding-item, .file-card, .obituary-block').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.7s ease, transform 0.7s ease';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
